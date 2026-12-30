@@ -16,6 +16,9 @@ var (
 	// ErrConflict means the request clashes with the current state, such as
 	// creating something that already exists.
 	ErrConflict = errors.New("conflict")
+	// ErrUnauthenticated means the caller didn't prove who they are: a wrong
+	// password, or a token that's missing, invalid, expired or revoked.
+	ErrUnauthenticated = errors.New("unauthenticated")
 )
 
 // ValidationError reports which fields of a request are invalid, and why.
@@ -43,4 +46,22 @@ func (v *ValidationError) Err() error {
 func (v *ValidationError) Error() string {
 	fields := slices.Sorted(maps.Keys(v.Fields))
 	return "invalid input: " + strings.Join(fields, ", ")
+}
+
+// RuleError means a request was valid, but breaks a business rule, like
+// spending more than a wallet holds. Code is a stable reason, like
+// insufficient_funds, that clients can branch on.
+type RuleError struct {
+	Code    string
+	Message string
+}
+
+// NewRule returns a RuleError. Declare one per rule as a package variable, and
+// wrap it to add detail: fmt.Errorf("wallet %s: %w", id, ErrInsufficientFunds).
+func NewRule(code, message string) *RuleError {
+	return &RuleError{Code: code, Message: message}
+}
+
+func (e *RuleError) Error() string {
+	return e.Message
 }
